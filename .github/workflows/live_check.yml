@@ -10,5 +10,9 @@ jobs:
           curl -s -m 20 -w "\n%{http_code}\n" "https://mini-fighter-rooms.invoice-499.workers.dev/events/top?ev=hanukkah26"
           curl -s -m 20 -w "\n%{http_code}\n" -X POST "https://mini-fighter-rooms.invoice-499.workers.dev/events/redeem" -d '{"ev":"hanukkah26","id":"livecheck0000000000","code":"AAAA-BBBB-CCCC"}'
           curl -s -m 20 -o /dev/null -w "%{http_code}\n" "https://mini-fighter-rooms.invoice-499.workers.dev/"
+          echo "--- /season (current and next season on the server)"
+          curl -s -m 20 -w "\n%{http_code}\n" "https://mini-fighter-rooms.invoice-499.workers.dev/season" | cut -c1-600
+          curl -s -m 20 -w "\n%{http_code}\n" "https://mini-fighter-rooms.invoice-499.workers.dev/season?id=1" | cut -c1-900
+          curl -s -m 20 -o /dev/null -w "new room %{http_code}\n" "https://mini-fighter-rooms.invoice-499.workers.dev/new"
           curl -s -m 30 "https://minifighter.invoice-499.workers.dev/v2/" | grep -c "hanukkah26"
           curl -s -m 30 "https://minifighter.invoice-499.workers.dev/" | grep -c "hanukkah26" || true
