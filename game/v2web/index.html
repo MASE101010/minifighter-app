@@ -2428,11 +2428,11 @@ html body #mf2fr-inv{background:linear-gradient(180deg,#2a379f,#1f2a85);border:3
 .v2 .cele .cs .sksub{font:800 var(--f14)/1.2 Rubik,Arial,sans-serif}
 
 /* ===== Mini Fighter 2.0: limited-time events (events_ui.js). Nothing here applies unless an event is active. ===== */
-.v2 .evb{position:absolute;top:calc(var(--tap,56px) + 70px);left:274px;z-index:5;width:72px;height:76px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.v2 .evb{position:absolute;top:calc(var(--tap,56px) + 70px);left:274px;z-index:5;min-width:72px;height:max(76px,calc(58px + 12.4px / var(--z,1)));padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
 .v2 .evb .evbw{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 5px 4px;border-radius:16px;border:3px solid var(--ink);background:linear-gradient(180deg,#3d52d6,#24308f);box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 4px 0 rgba(6,9,40,.55)}
 .v2 .evb.has .evbw{animation:m2glow 1.3s ease-in-out infinite;background:linear-gradient(180deg,#5a6cf0,#2f3bb0)}
-.v2 .evb .evbn{font:900 13px/1 SapirPop,Rubik,Arial,sans-serif;color:var(--gold);white-space:nowrap}
-.v2 .evb .evbd{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;box-sizing:border-box;padding:0 5px;border-radius:999px;background:#ff3b4f;border:2.5px solid var(--ink);color:#fff;font:900 13px/17px Rubik,Arial,sans-serif;font-style:normal;text-align:center}
+.v2 .evb .evbn{font:900 max(13px,calc(12.4px / var(--z,1)))/1 SapirPop,Rubik,Arial,sans-serif;color:var(--gold);white-space:nowrap}
+.v2 .evb .evbd{position:absolute;top:-4px;right:-4px;min-width:1.7em;height:1.7em;box-sizing:border-box;padding:0 .35em;border-radius:999px;background:#d81e3a;border:2.5px solid var(--ink);color:#fff;font:900 max(13px,calc(12.2px / var(--z,1)))/calc(1.7em - 5px) Rubik,Arial,sans-serif;font-style:normal;text-align:center}
 .v2 .evb:active .evbw{scale:.94;filter:brightness(1.15)}
 .v2 .evmn{display:block;filter:drop-shadow(0 2px 0 rgba(6,9,40,.5))}
 .v2 .sheet.evsh{--evt:max(46px,calc(41px / var(--z,1)));width:560px;height:458px;max-height:458px;gap:7px;padding:10px 16px 12px}
@@ -5321,10 +5321,16 @@ function give(r,src){// r: {type, amount|fighter}; returns what was actually giv
   case 'fighter':{const dup=src==='drop'?DROP_DUP_COINS[FIGHTER_RARITY[r.fighter]||0]:EARNED.includes(r.fighter)?EARNED_DUP_COINS:FIGHTER_DUP_COINS;if(isUnlocked(r.fighter)){S.coins+=dup;return {type:'coins',amount:dup,dupOf:r.fighter,name:NAMES[r.fighter]};}
    const f=ensureF(S,r.fighter);f.u=true;if(EARNED.includes(r.fighter))f.src=src==='goal'?'goal':'pass';return Object.assign({name:NAMES[r.fighter]},r);}}
  return null;}
+// monthly seasons (seasons.js): a season config, already cleaned there, may replace the reward of a level on either track.
+// Only for the season the save is in, never a fighter level; with no config the pass is exactly the built-in one.
+let SEAS=null;
+const seasOv=(kind,l)=>{const c=SEAS;if(!c||c.id!==S.pass.season)return null;const m=c[kind];return (m&&m[l])||null;};
+const passRw=l=>passFighterAt(l)?passReward(l):(seasOv('free',l)||passReward(l));
+const passPremRw=l=>seasOv('prem',l)||passPremiumReward(l);
 function passState(){const xp=S.pass.xp,level=passLevelFor(xp),max=level>=PASS_LEVELS;
- const tr=totalTrophies(),rw=l=>{const r=passReward(l);return r.type==='fighter'?Object.assign({name:NAMES[r.fighter],owned:isUnlocked(r.fighter),dup:{type:'coins',amount:EARNED_DUP_COINS}},r):r;};
+ const tr=totalTrophies(),rw=l=>{const r=passRw(l);return r.type==='fighter'?Object.assign({name:NAMES[r.fighter],owned:isUnlocked(r.fighter),dup:{type:'coins',amount:EARNED_DUP_COINS}},r):r;};
  return {level,levels:PASS_LEVELS,baseLevels:PASS_BASE,trophies:tr,fighterLevels:PASS_FIGHTER_LV.map((l,i)=>({level:l,fighter:PASS_FIGHTERS[i],name:NAMES[PASS_FIGHTERS[i]],trophies:PASS_GATES[i]})),xp:max?passCost(PASS_LEVELS):xp-PASS_CUM[level],xpNext:passCost(max?PASS_LEVELS:level+1),totalXp:xp,totalNeed:PASS_TOTAL,premium:!!S.pass.prem,premiumSoon:false,premiumOffer:premOffer(),premiumClaimed:S.pass.pclaimed.slice(),claimed:S.pass.claimed.slice(),
-  rewards:Array.from({length:PASS_LEVELS},(_,i)=>({level:i+1,free:rw(i+1),premium:passPremiumReward(i+1),premiumClaimed:S.pass.pclaimed.includes(i+1),premiumReachable:!!S.pass.prem&&level>=i+1&&!S.pass.pclaimed.includes(i+1),claimed:S.pass.claimed.includes(i+1),
+  rewards:Array.from({length:PASS_LEVELS},(_,i)=>({level:i+1,free:rw(i+1),premium:passPremRw(i+1),premiumClaimed:S.pass.pclaimed.includes(i+1),premiumReachable:!!S.pass.prem&&level>=i+1&&!S.pass.pclaimed.includes(i+1),claimed:S.pass.claimed.includes(i+1),
    // reachable = can be claimed now; a fighter level also needs its trophies (gate: {trophies, ok}; levelReached without the gate)
    reachable:level>=i+1&&tr>=passGateOf(passFighterAt(i+1)),levelReached:level>=i+1,gate:passFighterAt(i+1)?{trophies:passGateOf(passFighterAt(i+1)),ok:tr>=passGateOf(passFighterAt(i+1)),need:Math.max(0,passGateOf(passFighterAt(i+1))-tr)}:null,
    cost:passCost(i+1),xpAt:PASS_CUM[i+1],final:!!passFighterAt(i+1)}))};}
@@ -5499,8 +5505,8 @@ const api={
  setIcon(id){if(!isUnlocked(id))return false;S.icon=id;changed();return true;},
  setTitle(t){if(t&&!api.profile().titles.includes(t))return false;S.title=t||'';changed();return true;},
  claimPassPremium(level){const p=passState();level=level|0;if(!S.pass.prem||!(level>=1&&level<=PASS_LEVELS)||p.level<level||S.pass.pclaimed.includes(level))return null;
-  S.pass.pclaimed.push(level);const got=give(passPremiumReward(level),'pass');changed();emit('reward',{source:'passPremium',reward:got});return got;},
- claimPass(level){const p=passState();if(!(level>=1&&level<=PASS_LEVELS)||p.level<level||S.pass.claimed.includes(level)||!p.rewards[level-1].reachable)return null;S.pass.claimed.push(level);const got=give(passReward(level),'pass');changed();emit('reward',{source:'pass',reward:got});return got;},
+  S.pass.pclaimed.push(level);const got=give(passPremRw(level),'pass');changed();emit('reward',{source:'passPremium',reward:got});return got;},
+ claimPass(level){const p=passState();if(!(level>=1&&level<=PASS_LEVELS)||p.level<level||S.pass.claimed.includes(level)||!p.rewards[level-1].reachable)return null;S.pass.claimed.push(level);const got=give(passRw(level),'pass');changed();emit('reward',{source:'pass',reward:got});return got;},
  shop(){return shopView();},
  shopSections(){return SHOP_SECTIONS.map(x=>Object.assign({},x));},
  buy(id){return buyIn(String(id||''));},
@@ -5555,6 +5561,8 @@ const api={
   // iap.js: set the store state, apply one verified transaction (idempotent), list owned non-consumables
   setIAP(o){IAP=Object.assign({},IAP,o);},iapGrant(pid,tx,extra){refreshDaily();const r=iapGrantIn(S,pid,tx,give,isUnlocked,Date.now(),extra);if(r.ok&&!r.already){changed();for(const g of r.rewards)emit('reward',{source:'iap',productId:pid,reward:g});}return r;},
   iapOwned:()=>S.iap.own.slice(),
+  // seasons.js: the cleaned config of a season (or null); it is used only while the save is in that season
+  seasonSet(c){SEAS=c&&typeof c==='object'&&typeof c.id==='number'?c:null;emit('change',api.state());return !!SEAS;},seasonCfg:()=>SEAS,seasonNow:()=>seasonInfo(Date.now()),
   // limited-time events (events.js): the event's own blob in the save, and rewards through the normal give() path
   evGet(id){const v=S.ev&&S.ev[id];return v?JSON.parse(JSON.stringify(v)):null;},
   evSet(id,v){if(!/^[a-z][a-z0-9_]{1,23}$/.test(id)||!v||typeof v!=='object')return false;let j;try{j=JSON.stringify(v);}catch(_){return false;}if(j.length>EV_MAX())return false;
@@ -6541,6 +6549,75 @@ try{addEventListener('online',()=>{if(pending)schedule();});}catch(e){}
 // leaving the app with changes not uploaded yet: one last quiet try
 try{document.addEventListener('visibilitychange',()=>{if(document.hidden&&pending&&!busy&&!dead&&CFG.enabled&&Date.now()-lastTry>10000)upload();});}catch(e){}
 })();
+
+
+;/* ===================== Mini Fighter 2.0: monthly seasons (owner: SEASONS) =====================
+ The season pass already resets every 28 days (meta.js seasonInfo). This module gives each season its own face without
+ a store update: a name, a look, and its own reward on the currency / chest levels of both tracks. The six fighter
+ levels, the level costs, the trophy gates and the premium purchase are never touched.
+   config   {id, name, theme, free:{level:reward}, prem:{level:reward}}
+            reward: {type:'coins'|'pp'|'gems', amount} or {type:'drop', rarity 0..5}
+   source   the rooms server (GET /season?id=<season id>, seasons-core.js there), cached on the device; a few seasons
+            are also built in below. No answer, a broken answer or a config over the caps: the built-in pass, as before.
+   safety   clean() is the only way in. It keeps only known reward types, bounds every amount, and refuses a whole
+            config whose track totals go over CAPS, so a bad season file can never flood the economy.
+ The same clean() and CAPS live in mini-fighter-rooms/seasons-core.js (tests/v2/test_seasons.js keeps them equal). */
+(function(root){'use strict';
+const LEVELS=36,FIGHTER_LV=[15,19,23,27,31,36];
+const THEMES=['','hanukkah'];
+// per reward and per track (totals INCLUDE the built-in rewards of levels the config leaves alone)
+const MAXR={coins:1500,pp:800,gems:150};
+const CAPS={free:{coins:1200,pp:1000,gems:160,drops:7,rarity:2,r3:0,r4:0,r5:0},prem:{coins:3200,pp:1400,gems:520,drops:11,rarity:5,r3:3,r4:2,r5:1}};
+const CHEST_NAME=['תיבה בסיסית','תיבה אדירה','תיבה נדירה','תיבה אפית','תיבה מטורפת','תיבה אגדית'];
+const cleanName=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩<>&"'`\\\/]/g,'').replace(/\s+/g,' ').trim().slice(0,18);
+const int=v=>typeof v==='number'&&isFinite(v)?Math.floor(v):NaN;
+function cleanReward(r,kind){if(!r||typeof r!=='object')return null;
+ if(r.type==='coins'||r.type==='pp'||r.type==='gems'){const a=int(r.amount);if(!(a>=1&&a<=MAXR[r.type]))return null;return {type:r.type,amount:a};}
+ if(r.type==='drop'){const q=r.rarity==null?0:int(r.rarity);if(!(q>=0&&q<=CAPS[kind].rarity))return null;return q>0||kind==='prem'?{type:'drop',amount:1,rarity:q,name:CHEST_NAME[q]}:{type:'drop',amount:1};}
+ return null;}
+function totals(track){const t={coins:0,pp:0,gems:0,drops:0,r3:0,r4:0,r5:0};
+ for(const r of track){if(!r)continue;if(r.type==='drop'){t.drops+=r.amount||1;const q=r.rarity|0;if(q>=3)t['r'+q]++;}else if(t[r.type]!=null)t[r.type]+=r.amount||0;}return t;}
+// base: {free(l), prem(l)} = the built-in rewards (meta.js core). Returns the cleaned config or null.
+function clean(o,base){if(!o||typeof o!=='object')return null;const id=int(o.id);if(!(id>=0&&id<100000))return null;
+ const name=cleanName(o.name);if(name.length<2)return null;
+ const out={id,name,theme:THEMES.includes(o.theme)?o.theme:'',free:{},prem:{}};
+ for(const kind of ['free','prem']){const m=o[kind];if(m!=null&&typeof m!=='object')return null;
+  for(const k of Object.keys(m||{})){const l=int(Number(k));if(!(l>=1&&l<=LEVELS)||String(l)!==String(k))return null;
+   if(kind==='free'&&FIGHTER_LV.includes(l))continue;const r=cleanReward(m[k],kind);if(!r)return null;
+   if(kind==='prem'&&l===LEVELS)r.bonus=true;out[kind][l]=r;}
+  if(base){const track=[];for(let l=1;l<=LEVELS;l++)track.push(out[kind][l]||base[kind](l));const t=totals(track),c=CAPS[kind];
+   for(const k of ['coins','pp','gems','drops','r3','r4','r5'])if(t[k]>c[k])return null;}}
+ return out;}
+const BUILTIN={0:{id:0,name:'חג האורות',theme:'hanukkah'},1:{id:1,name:'חג האורות',theme:'hanukkah'}};
+const fallback=id=>BUILTIN[id]?Object.assign({free:{},prem:{}},BUILTIN[id]):{id,name:'כרטיס העונה',theme:'',free:{},prem:{},plain:true};
+const Core={LEVELS,FIGHTER_LV,THEMES,MAXR,CAPS,CHEST_NAME,cleanName,cleanReward,totals,clean,BUILTIN,fallback};
+if(typeof module!=='undefined'&&module.exports){module.exports=Core;return;}
+
+/* ------------------------------ runtime ------------------------------ */
+const MF2=root.MF2;if(!MF2||!MF2._||!MF2._.seasonSet||!MF2.core)return;const X=MF2._,C=MF2.core;
+const base={free:l=>C.passReward(l),prem:l=>C.passPremiumReward(l)};
+const KEY=((X.keys&&X.keys.ns)||'mf2_')+'season',DAY=864e5;
+let cur=null,asked=0,busy=false;
+const nowId=()=>X.seasonNow().id;
+function readCache(){try{const j=JSON.parse(X.lsGet(KEY)||'null');return j&&typeof j==='object'&&j.list&&typeof j.list==='object'?j:{at:0,list:{}};}catch(e){return {at:0,list:{}};}}
+function apply(){const id=nowId(),ca=readCache();let c=clean(ca.list[id],base);if(c)c.srv=true;else c=fallback(id);
+ const same=cur&&JSON.stringify(cur)===JSON.stringify(c);cur=c;if(!same){X.seasonSet(c.plain||(!Object.keys(c.free).length&&!Object.keys(c.prem).length)?null:c);try{X.emit('season',api.view());}catch(e){}}return !same;}
+const servers=()=>{try{return (MF2.cloud&&MF2.cloud.servers)||(typeof NET_SERVERS!=='undefined'?NET_SERVERS:[]);}catch(e){return [];}};
+async function fetchNow(){if(busy)return false;busy=true;asked=Date.now();try{const id=nowId();
+  for(const b of servers()){const ctl=typeof AbortController!=='undefined'?new AbortController():null,to=setTimeout(()=>{try{ctl&&ctl.abort();}catch(e){}},7000);
+   try{const r=await fetch(String(b).replace(/^ws/,'http').replace(/\/$/,'')+'/season?id='+id,{signal:ctl?ctl.signal:undefined,cache:'no-store'});clearTimeout(to);if(!r.ok)continue;
+    const j=await r.json();if(!j||!j.ok||!Array.isArray(j.seasons))continue;const list={};
+    for(const s of j.seasons.slice(0,3)){const c=clean(s,base);if(c&&(c.id===id||c.id===id+1))list[c.id]=c;}
+    X.lsSet(KEY,JSON.stringify({at:Date.now(),list}));apply();return true;}catch(e){clearTimeout(to);}}
+  return false;}finally{busy=false;}}
+function tick(){try{const ch=apply();const ca=readCache();if(Date.now()-Math.max(ca.at||0,asked)>DAY/4||(ch&&Date.now()-asked>60000))fetchNow();}catch(e){}}
+const api={core:Core,
+ view(){const si=X.seasonNow();if(!cur||cur.id!==si.id)apply();return {id:si.id,endsAt:si.endsAt,name:cur.name,theme:cur.theme,plain:!!cur.plain,custom:!!cur.srv};},
+ refresh:fetchNow,_apply:apply};
+MF2.season=api.view;MF2.seasons=api;
+apply();setTimeout(tick,2500);setInterval(tick,10*60000);
+try{root.document&&root.document.addEventListener('visibilitychange',()=>{if(!root.document.hidden)tick();});}catch(e){}
+})(typeof window!=='undefined'?window:globalThis);
 
 
 ;/* ===================== Mini Fighter 2.0: limited-time events (owner: EVENTS) =====================
@@ -8610,7 +8687,11 @@ IC.goals=IC.crown;IC.qst=IC.star;
 const hasArt=n=>{try{return typeof V2_ART!=='undefined'&&!!V2_ART[n];}catch(_){return false;}};
 const ai=(n,s,cls)=>`<i class="ai ai-${n}${cls?' '+cls:''}" style="--s:${s}px" aria-hidden="true"></i>`;
 const ico=(n,s)=>{s=s||24;const a=ARTIC[n];return a&&s>=20&&hasArt(a)?ai(a,s):(IC[n]||IC.star)(s);};
-const SEASON_NAME='חג האורות';
+// the season's name and look come from seasons.js (a new season every 28 days, set on the server); the Hanukkah art and
+// the dreidel belong only to a season whose theme is 'hanukkah'
+const seasonV=()=>{try{const v=MF().season&&MF().season();if(v&&v.name)return v;}catch(_){}return {name:'חג האורות',theme:'hanukkah'};};
+const seasonHk=()=>seasonV().theme==='hanukkah';
+const seasonIco=(n,cls)=>seasonHk()?anim('dreidel',n,cls==='news'?ico('star',20):'',cls==='news'?undefined:'drd'):ico('star',Math.round(n*.75));
 const ONESHOT={chest:1,gift:1,levelup:1,vs:1};
 const anim=(n,sz,fb,cls)=>!hasArt('anim_'+n)||RM.matches?fb:ONESHOT[n]?`<img class="ani1${cls?' '+cls:''}" data-an="${n}" alt="" style="--s:${sz}px">`:ai('anim_'+n,sz,'ani'+(cls?' '+cls:''));
 function playAnims(el){try{(el||root).querySelectorAll('img.ani1[data-an]').forEach(im=>{im.src='';im.src=V2_ART['anim_'+im.dataset.an];});}catch(_){}}
@@ -8883,7 +8964,7 @@ S.lobby={back:null,show(){const s=st(),sel=s.selected,f=s.fighters[sel]||{},ms=M
  const pass=s.pass||{level:1,xp:0,xpNext:1},qs=s.quests||[];const days=s.seasonEndsAt?Math.max(0,Math.ceil((s.seasonEndsAt-Date.now())/864e5)):0;
  const roadCan=has(MF(),'road')?MF().road().filter(r=>r.reachable&&!r.claimed).length:0,gN=goalsList().filter(g=>g.done&&!g.claimed).length,fUp=gN;
  const nx0=passNext(s),bonusM=ms.find(x=>x.bonus&&x.unlocked);
- const news=[];if(nx0)news.push(['pass',anim('dreidel',26,ico('star',20)),`עונת ${SEASON_NAME}: ${nx0.ready?fname(nx0.x.free.fighter)+' מחכה בכרטיס העונה!':'לוחמים חדשים בסוף כרטיס העונה'}`]);if(bonusM)news.push(['modes',ico('coin',22),`היום מטבעות כפולים ב${bonusM.title}`]);if(gN)news.push(['goals',ico('crown',22),'מטרה הושלמה, לוחם חדש מחכה!']);
+ const news=[];if(nx0)news.push(['pass',seasonIco(26,'news'),`${seasonV().plain?'':'עונת '}${seasonV().name}: ${nx0.ready?fname(nx0.x.free.fighter)+' מחכה בכרטיס העונה!':'לוחמים חדשים בסוף כרטיס העונה'}`]);if(bonusM)news.push(['modes',ico('coin',22),`היום מטבעות כפולים ב${bonusM.title}`]);if(gN)news.push(['goals',ico('crown',22),'מטרה הושלמה, לוחם חדש מחכה!']);
  try{const E=MF().event&&MF().event.view();if(E)news.unshift(['event',ico('star',20),E.today.canClaim?`${E.dayName}: ${E.today.chests===1?'תיבה אחת מחכה':E.today.chests+' תיבות מחכות'} לכם!`:E.grand.ready?`${E.title}: הפרס הגדול מחכה לכם!`:`${E.title}: ${E.dayName}`]);}catch(_){}   // a holiday event (events.js), only while it runs
  const gcan=goalsList().some(g=>g.done&&!g.claimed),qcan=qs.some(q=>q.done&&!q.claimed)||gcan;
  const amb=RM.matches?'':`<div class="amb" aria-hidden="true"><i class="swp"></i>${Array.from({length:12},(_,i)=>`<i class="pt" style="left:${(i*37+11)%100}%;animation-delay:-${(i*1.7).toFixed(1)}s;animation-duration:${9+i%5*2}s;--z:${.6+(i%3)*.3}"></i>`).join('')}</div>`;
@@ -8900,7 +8981,7 @@ S.lobby={back:null,show(){const s=st(),sel=s.selected,f=s.fighters[sel]||{},ms=M
 </section>
  <div class="pband"><button class="pan plate${rqc(frar(sel))}" data-a="hero" aria-label="${esc(fname(sel))}, רמה ${f.level||1}, פתיחת הלוחמים"><span class="nm o">${esc(fname(sel))}</span>${rtag(frar(sel),'ptg')}<span class="lvl">רמה ${f.level||1}</span><span class="tr">${ico('trophy',22)}${fmt(f.trophies)}</span>${f.perks&&(f.perks.equipped||[]).length?`<span class="pkslots mini">${perksOf(sel).filter(p=>p.equipped).map(p=>`<i class="psl on">${pico(p.icon,18)}</i>`).join('')}</span>`:''}</button></div>
  <aside class="m2-panels">
-  <button class="pan card pcd${hasArt('hanukkah')?' hk':''}${pass.premium?' pmo':''}" data-a="pass">${hasArt('hanukkah')?'<i class="ai ai-hanukkah hkb"></i>':''}<span class="hd"><span class="ttl o">כרטיס עונה</span><span class="mt">${ico('clock',16)}${days===1?'יום אחד':days+' ימים'}</span></span>
+  <button class="pan card pcd${seasonHk()&&hasArt('hanukkah')?' hk':''}${pass.premium?' pmo':''}" data-a="pass">${seasonHk()&&hasArt('hanukkah')?'<i class="ai ai-hanukkah hkb"></i>':''}<span class="hd"><span class="ttl o">כרטיס עונה</span><span class="mt">${ico('clock',16)}${days===1?'יום אחד':days+' ימים'}</span></span>
    <span class="passrow"><span class="pl o">${pass.level}${pass.premium?`<i class="pmcr" aria-label="פרימיום">${IC.crown(14)}</i>`:''}</span><span class="bar"><i style="width:${Math.min(100,100*pass.xp/Math.max(1,pass.xpNext))}%"></i><b>${fmt(pass.xp)}/${fmt(pass.xpNext)}</b></span></span>
    ${(n=>n?`<span class="ln tz">${cvP(n.x.free.fighter,64,64,'tzp')}<span>${n.ready?`${esc(fname(n.x.free.fighter))} מחכה לכם!`:n.gate&&n.lvOk?`${esc(fname(n.x.free.fighter))}: ${gateTxt(n.gate)}`:`${n.left===1?'עוד שלב אחד':`עוד ${n.left} שלבים`} עד ${esc(fname(n.x.free.fighter))}`}${n.gate&&!n.ready&&!n.lvOk?`<i class="gchip sm">${ico('lock',11)}<span>${fmt(n.gate.trophies)}</span></i>`:''}</span></span>`:`<span class="ln">עוד ${fmt(Math.max(0,pass.xpNext-pass.xp))} נקודות לפרס הבא</span>`)(passNext(s))}${passCan(s)?`<i class="dot n">${passCan(s)}</i>`:''}</button>
   <button class="pan card" data-a="quests" aria-label="משימות יומיות${qcan?', יש פרס לאסוף':''}"><span class="hd"><span class="ttl o">${hasArt('bt_quests')?ai('bt_quests',24):''}משימות יומיות</span>${qcan?`<i class="dot n">${qs.filter(q=>q.done&&!q.claimed).length+gN}</i>`:`<span class="mt">${qs.filter(q=>q.claimed).length}/${qs.length}</span>`}</span>
@@ -9246,8 +9327,8 @@ S.shop={back:()=>go('lobby'),show(arg){const s=st(),tab=(arg&&arg.tab)||UIS.shop
     :`<div class="pc2 ${done?'done':'lock'}${fg}${!done&&x.level===p.level+1?' nx':''}" data-nav aria-label="רמה ${x.level}: ${b.small} ${b.b}${done?', נאסף':''}">${done?`<span class="ck">${ico('check',16)}</span>`:''}${b.ic}<b class="fit">${b.b}</b><small class="fit">${b.small}</small></div>`;};
   const fin=passFinals(s),nx=passNext(s),lv=p.levels||tr.length||30;
   body=`<div class="shop"><div class="pan ptop"><span class="pl"><span class="o">${p.level}</span></span>
-   <div class="pi"><span class="o fit">${anim('dreidel',30,'','drd')}${SEASON_NAME} · <span class="nw">שלב ${p.level}/${lv}</span></span><span class="bar"><i style="width:${Math.min(100,100*p.xp/Math.max(1,p.xpNext))}%"></i><b>${fmt(p.xp)}/${fmt(p.xpNext)}</b></span><span class="mt">${ico('clock',16)}${days===1?'נשאר יום אחד':`נשארו ${days} ימים`}</span></div>
-   ${fin.length?` <div class="gp${hasArt('hanukkah')?' hk':''}" role="group" aria-label="הפרס הגדול: לוחמים חדשים בסוף העונה">${hasArt('hanukkah')?'<i class="ai ai-hanukkah hkb"></i>':''}<span class="gpt"><b class="o">הפרס הגדול</b><span class="fit">${nx?(nx.ready?`${esc(fname(nx.x.free.fighter))} מחכה לכם!`:nx.gate&&nx.lvOk?`${esc(fname(nx.x.free.fighter))}: ${gateTxt(nx.gate)}`:`${nx.left===1?'עוד שלב אחד':`עוד ${nx.left} שלבים`} עד ${esc(fname(nx.x.free.fighter))}`):'אספתם את כולם!'}</span></span>
+   <div class="pi"><span class="o fit">${seasonIco(30)}${esc(seasonV().name)} · <span class="nw">שלב ${p.level}/${lv}</span></span><span class="bar"><i style="width:${Math.min(100,100*p.xp/Math.max(1,p.xpNext))}%"></i><b>${fmt(p.xp)}/${fmt(p.xpNext)}</b></span><span class="mt">${ico('clock',16)}${days===1?'נשאר יום אחד':`נשארו ${days} ימים`}</span></div>
+   ${fin.length?` <div class="gp${seasonHk()&&hasArt('hanukkah')?' hk':''}" role="group" aria-label="הפרס הגדול: לוחמים חדשים בסוף העונה">${seasonHk()&&hasArt('hanukkah')?'<i class="ai ai-hanukkah hkb"></i>':''}<span class="gpt"><b class="o">הפרס הגדול</b><span class="fit">${nx?(nx.ready?`${esc(fname(nx.x.free.fighter))} מחכה לכם!`:nx.gate&&nx.lvOk?`${esc(fname(nx.x.free.fighter))}: ${gateTxt(nx.gate)}`:`${nx.left===1?'עוד שלב אחד':`עוד ${nx.left} שלבים`} עד ${esc(fname(nx.x.free.fighter))}`):'אספתם את כולם!'}</span></span>
     <span class="gpf">${fin.map((x,k)=>{const got=x.claimed||x.free.owned,isN=nx&&nx.x===x;return `<span class="gf${got?' got':''}${isN?' nxt':''}${k===fin.length-1?' grand':''}">${cvP(x.free.fighter,96,96)}<i>${got?ico('check',12):x.level}</i></span>`;}).join('')}</span></div>`:''}</div>
    <div class="pwrap${p.premium?' pown':''}"><div class="pcol lab"><span class="prow-l">חינם</span><span class="pnum" style="visibility:hidden"></span>${p.premium?`<span class="prow-l pm pon">${IC.crown(18)}<span>פרימיום</span></span>`:`<button class="prow-l pm poff" data-a="premsheet" aria-label="מסלול פרימיום, נעול. פרטים וקנייה">${IC.lock(16)}<span>פרימיום</span></button>`}</div><div class="ptrack"><div class="pcols">
    ${tr.map(x=>`<div class="pcol${x.final||(x.free&&x.free.type==='fighter')?' fin':''}">${cell(x,0)}<span class="pnum ${x.level<=p.level?'r':''} o">${x.level}</span>${cell(x,1)}</div>`).join('')}</div></div></div>
